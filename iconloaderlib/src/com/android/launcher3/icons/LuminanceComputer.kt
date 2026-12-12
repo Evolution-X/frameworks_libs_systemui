@@ -226,7 +226,14 @@ class LuminanceComputer(
         if (currentContrast >= minimumContrast) return targetLuminance
 
         val contrastedTargetLuminance = basisLuminance + (luminanceDelta * minimumContrast)
-        return contrastedTargetLuminance.coerceIn(0.0, 1.0)
+        if (contrastedTargetLuminance <= 1.0) {
+            return contrastedTargetLuminance.coerceAtLeast(0.0)
+        }
+        // The requested contrast cannot be reached by brightening the target (this happens when
+        // the basis color itself is light, e.g. the notification icon palette of a dark theme).
+        // Go to the farthest reachable luminance instead of clamping to white, which would leave
+        // the foreground with almost no contrast against the basis color.
+        return if (basisLuminance < 0.5) 1.0 else 0.0
     }
 
     private fun List<Double>.median(): Double {
